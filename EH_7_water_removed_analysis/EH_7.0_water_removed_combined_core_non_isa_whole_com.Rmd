@@ -1,0 +1,216 @@
+---
+title: "water_removed_combined_core_non_isa"
+output: html_document
+date: "2025-12-10"
+---
+
+```{r}
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+getwd()
+list.files()
+source("EH_5.0_noncore water removed .R")
+source("EH_4.0_core water removed.R")
+source("EH_6.0_Whole_Com_Nmds_water removed.R")
+
+```
+
+
+
+```{r}
+library(gridExtra)
+library(grid)
+library(patchwork)
+library(scales)
+
+x_limits_core <- c(-0.6, 0.6)
+y_limits_core <- c(-0.6, 0.6)
+
+x_limits_non <- c(-1.5, 1.0)
+y_limits_non <- c(-0.7, 0.7)
+
+x_limits_ISA <- c(-1.5, 1.0)
+y_limits_ISA <- c(-1.5, 1.0)
+
+#combining core_nmds, Core_Phylum_bar_plot, core_spider, non_core_nmds, Non_core_Phylum_bar_plot, non_core_spider, ISA_nmds, ISA_Phylum_bar_plot, ISA_spider
+core_nmds_no_leg <- core_nmds + 
+  theme(legend.position = "none", 
+        axis.title.y = element_text(color = "white"),
+        axis.title.x = element_blank(),
+        plot.margin = margin(5, 5, 5, 10)) +
+  scale_x_continuous(
+    limits = x_limits_core,
+    breaks = c(-0.6, -0.3, 0.0, 0.3, 0.6),
+    labels = function(x) sprintf("%.1f", x)
+  ) +
+  scale_y_reverse(
+    limits = c(0.6, -0.6),  # reversed order for scale_y_reverse
+    breaks = c(-0.6, -0.3, 0.0, 0.3, 0.6),
+    labels = function(x) sprintf("%.1f", x)
+  )
+
+Core_Phylum_bar_plot_no_leg <- Core_Phylum_bar_plot + 
+  theme(legend.position = "none", 
+        axis.title.x = element_blank(), 
+        axis.title.y = element_blank(), 
+        axis.text.x = element_blank(),
+        strip.text = element_blank(),
+        plot.margin = margin(5, 5, 5, 40))
+
+core_spider_no_leg <- core_spider + 
+  theme(legend.position = "none", 
+        axis.title.x = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        plot.margin = margin(5, 5, 5, 30))+
+  scale_x_continuous(
+    limits = x_limits_core,
+    breaks = c(-0.6, -0.3, 0.0, 0.3, 0.6),
+    labels = function(x) sprintf("%.1f", x)
+  ) +
+  scale_y_reverse(
+    limits = c(0.6, -0.6),  # reversed order for scale_y_reverse
+    breaks = c(-0.6, -0.3, 0.0, 0.3, 0.6),
+    labels = function(x) sprintf("%.1f", x))
+
+non_core_nmds_no_leg <- non_core_nmds + 
+  theme(legend.position = "none", 
+        plot.margin = margin(5, 5, 5, 10)) +
+  scale_x_continuous(
+    limits = x_limits_non,
+    breaks = c(-1.5, -1.0, -0.5, 0.0, 0.5, 1.0),
+    labels = function(x) sprintf("%.1f", x)
+  ) +
+  scale_y_reverse(
+    limits = c(0.7, -0.7),  # reversed order for scale_y_reverse
+    breaks = c(-0.7, -0.3, 0.0, 0.3, 0.7),
+    labels = function(x) sprintf("%.1f", x)
+  )
+
+
+Non_core_Phylum_bar_plot_no_leg <- Non_core_Phylum_bar_plot + 
+  theme(legend.position = "none", 
+        axis.title.x = element_blank(),
+        strip.text = element_blank(),
+        axis.title.y = element_blank(),
+        plot.margin = margin(5, 5, 5, 40))
+
+non_core_spider_no_leg <- non_core_spider + 
+  theme(legend.position = "none", 
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        plot.margin = margin(5, 5, 5, 30)) +
+  scale_x_continuous(
+    limits = x_limits_non,
+    breaks = c(-1.5, -1.0, -0.5, 0.0, 0.5, 1.0),
+    labels = function(x) sprintf("%.1f", x)
+  ) +
+  scale_y_reverse(
+    limits = c(0.7, -0.7),  # reversed order for scale_y_reverse
+    breaks = c(-0.7, -0.3, 0.0, 0.3, 0.7),
+    labels = function(x) sprintf("%.1f", x)
+  )
+
+ISA_nmds_no_leg <- nmds + 
+  theme(legend.position = "none",  
+        axis.title.y = element_text(color = "white"),
+        axis.title.x = element_blank(),
+        plot.margin = margin(5, 5, 5, 10))+
+  scale_x_continuous(limits = x_limits_ISA,
+    labels = function(x) sprintf("%.1f", x)) +
+  scale_y_continuous(limits = y_limits_ISA,
+    labels = function(x) sprintf("%.1f", x))
+
+ISA_Phylum_bar_plot_no_leg <- phylum_bar_plot + 
+  theme(legend.position = "none", 
+        axis.title.y = element_blank(),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        plot.margin = margin(5, 5, 5, 40))+
+  scale_y_continuous(labels = number_format(accuracy = 0.01))
+
+ISA_spider_no_leg <- all_spider + 
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(),
+        axis.title.x = element_blank(),
+        plot.margin = margin(5, 5, 5, 30))+
+  scale_x_continuous(limits = x_limits_ISA,
+    labels = function(x) sprintf("%.1f", x)) +
+  scale_y_continuous(limits = y_limits_ISA,
+    labels = function(x) sprintf("%.1f", x))
+
+phylum_colors <- readRDS("/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/phylum_colors.rds")
+print(phylum_colors)
+
+library(ggplot2)
+library(cowplot)
+
+dummy_df <- data.frame(
+  SpongeID = rep("S1", length(phylum_colors)),
+  MeanRelAbund = rep(1, length(phylum_colors)),
+  Phylum = names(phylum_colors)
+)
+# Dummy plot with phylum colors
+dummy_plot <- ggplot(dummy_df, aes(x = SpongeID, y = MeanRelAbund, fill = Phylum)) +
+  geom_bar(stat = "identity") +
+  scale_fill_manual(values = phylum_colors, 
+                    guide = guide_legend(ncol = 1)) +
+  theme_void() +  # simplifies appearance
+  theme(legend.position = "right", legend.title = element_text(size = 12))
+
+# Extract just the legend
+phylum_legend <- cowplot::get_legend(dummy_plot)
+
+
+
+library(ggpubr)
+
+# Arrange plots with bar plots in col 1, NMDS in col 2, spider in col 3
+combined_plot <- ggarrange(
+  ISA_Phylum_bar_plot_no_leg, ISA_nmds_no_leg, ISA_spider_no_leg,
+  Core_Phylum_bar_plot_no_leg, core_nmds_no_leg, core_spider_no_leg,
+  Non_core_Phylum_bar_plot_no_leg, non_core_nmds_no_leg, non_core_spider_no_leg,
+  ncol = 3, nrow = 3,
+  widths = c(2, 1, 0.8),
+  heights = c(0.8,0.8,0.9),
+  common.legend = FALSE,
+  labels = c("a)", "b)", "c)", "d)", "e)", "f)", "g)", "h)", "i)"),
+  label.x = 0,   # move right a bit
+  label.y = 0.98, 
+  font.label = list(size = 10)
+)
+
+annotated_plot <- annotate_figure(
+  combined_plot,
+  left = text_grob("Relative Abundance", rot = 90, size = 16)
+)
+
+# Ensure white background in plot wrapping
+annotated_plot_wrapped <- plot_grid(annotated_plot) +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA)
+  )
+
+legend_wrapped <- plot_grid(phylum_legend) +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA)
+  )
+
+# Then combine with your annotated plot
+final_plot <- plot_grid(
+  legend_wrapped,
+  annotated_plot_wrapped,
+  ncol = 2,
+  rel_widths = c(0.15, 0.85)
+)
+print(final_plot)
+ggsave(
+  filename = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Figures/Final_bar_nmds_spider_water_removed_withwhole_Plot.png",
+  plot = final_plot,
+  width = 16,       # set width in inches
+  height = 8,       # set height in inches
+  dpi = 300         # resolution
+)
+
+```
+

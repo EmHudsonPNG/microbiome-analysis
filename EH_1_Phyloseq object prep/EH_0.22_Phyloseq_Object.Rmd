@@ -1,0 +1,83 @@
+---
+title: "EH_Phyloseq_Object_Version_2.2"
+output: html_document
+date: "2025-03-05"
+---
+
+```{r}
+#Import and downloading phyloseq
+if (!requireNamespace("BiocMannager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("phyloseq")
+BiocManager::install("microbiome")
+BiocManager::install("ggplot2")
+BiocManager::install("ape")
+BiocManager::install("decontam")
+BiocManager::install("vegan")
+
+library(phyloseq)
+library(ggplot2)
+library(tidyverse )
+library(microbiome)
+library(ape)
+library(decontam)
+library(vegan)
+```
+# Summon filtered physeq object
+```{r}
+Final_path <- "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R"
+list.files(Final_path)
+filtered_phyloseq <- readRDS(file.path(Final_path, "filtered_phylo.rds"))
+```
+
+#Further cleaning - removing zero values 
+```{r}
+#ensures that only taxa (OTUs or ASVs) that have nonzero counts in at least one sample are kept in the filtered_phyloseq object
+clean_filtered_phylo <- prune_taxa((taxa_sums(filtered_phylo) > 0), filtered_phylo)
+
+otu_table
+
+clean_filtered_phylo
+```
+#Checking for unexpected taxa 
+```{r}
+#eukaryotic orgin 
+any(tax_table(clean_filtered_phylo)[, "Order"] == "Chloroplast") #True 
+any(tax_table(clean_filtered_phylo)[, "Family"] == "Mitochondria") #True
+#Removing 
+clean_filtered_phylo <- clean_filtered_phylo %>%
+ subset_taxa(
+     Family  != "Mitochondria" &
+     Order   != "Chloroplast"
+ )
+
+any(tax_table(clean_filtered_phylo)[, "Family"] == "Mitochondria") # False 
+any(tax_table(clean_filtered_phylo)[, "Order"] == "Chloroplast") # False
+
+#Checking the chnage it made 
+# Count the total number of reads (sequencing depth) across all samples before filtering
+reads_before_filtering <- sum(otu_table(clean_filtered_phylo))
+# Count the total number of reads after filtering
+reads_after_filtering <- sum(otu_table(clean_filtered_phylo))
+# Calculate the difference
+reads_removed <- reads_before_filtering - reads_after_filtering
+cat("Number of reads removed:", reads_removed, "\n") # number of reads removed = 0
+
+
+```
+#Finding number of reads - minimum 
+```{r}
+# See number of reads (in ascending order) for each sample:
+sort(sample_sums(clean_filtered_phylo))
+
+# Statistics for the dataset:
+summary(sample_sums(clean_filtered_phylo)) # Min: 10936  reads; Median: 32672 reads; Mean: 31250; Max:  54849    reads
+sum(sample_sums(clean_filtered_phylo)) # There is a total of 2812461 reads
+```
+
+#Saving 
+```{r}
+#Save clean filtered phyloseq
+saveRDS(clean_filtered_phylo, file.path(Final_path, "clean_filtered_phylo.rds"))
+```
+

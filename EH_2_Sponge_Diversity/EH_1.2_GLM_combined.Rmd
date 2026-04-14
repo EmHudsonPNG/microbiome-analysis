@@ -1,0 +1,23 @@
+---
+title: "EH_1.2_GLM_combined"
+output: html_document
+date: "2025-06-12"
+---
+
+```{r}
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+getwd()
+source("EH_1.0_Chao1_GLM.R")
+source("EH_1.1_Shannon_GLM.R")
+```
+
+```{r}
+library(ggplot2)
+library(cowplot)
+legend <- get_legend(violin_chao)
+violin_chao <- violin_chao + theme(legend.position = "none")
+violin_shannon <- violin_shannon + theme(legend.position = "none")
+plots_combined <- plot_grid(violin_chao, violin_shannon, ncol = 2,align = "hv")
+final_plot_chao_shan <- plot_grid(plots_combined, legend, rel_widths = c(1, 0.2))
+final_plot_chao_shan
+```

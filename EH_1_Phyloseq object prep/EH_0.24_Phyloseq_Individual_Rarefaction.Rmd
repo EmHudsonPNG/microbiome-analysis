@@ -1,0 +1,372 @@
+---
+title: "EH_Phyloseq_Individual_Rarefaction_Version_2.4"
+output: html_document
+date: "2025-03-11"
+---
+#Final path and load data 
+```{r}
+Final_path <- "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R"
+list.files(Final_path)
+clean_filtered_phylo <- readRDS(file.path(Final_path, "clean_filtered_phylo.rds"))
+library(phyloseq)
+```
+
+#Take phyloseq object of sponge and coral individually 
+```{r}
+# Split data into sponge (including inner sponge) and coral datasets
+sponge_phylo <- subset_samples(clean_filtered_phylo, SampleType %in% c("Sponge", "Sponge inner"))
+coral_phylo <- subset_samples(clean_filtered_phylo, SampleType == "Coral")
+```
+
+#setting up rarefaction process 
+```{r}
+set.seed(1)
+
+calculate_rarefaction_curves <- function(psdata, measures, depths) {
+  require('plyr') # ldply
+  require('reshape2') # melt
+  
+  estimate_rarified_richness <- function(psdata, measures, depth) {
+    if(max(sample_sums(psdata)) < depth) return()
+    psdata <- prune_samples(sample_sums(psdata) >= depth, psdata)
+    
+    rarified_psdata <- rarefy_even_depth(psdata, depth, verbose = FALSE)
+    
+    alpha_diversity <- estimate_richness(rarified_psdata, measures = measures)
+    
+    # as.matrix forces the use of melt.array, which includes the Sample names (rownames)
+    molten_alpha_diversity <- melt(as.matrix(alpha_diversity), varnames = c('Sample', 'Measure'), value.name = 'Alpha_diversity')
+    
+    molten_alpha_diversity
+  }
+  
+  names(depths) <- depths # this enables automatic addition of the Depth to the output by ldply
+  rarefaction_curve_data <- ldply(depths, estimate_rarified_richness, psdata = psdata, measures = measures, .id = 'Depth', .progress = ifelse(interactive(), 'text', 'none'))
+   
+   # convert Depth from factor to numeric
+  rarefaction_curve_data$Depth <- as.numeric(levels(rarefaction_curve_data$Depth))[rarefaction_curve_data$Depth]
+  
+  rarefaction_curve_data
+}
+```
+
+
+######################################
+######### SPONGE RAREFACTION #########
+######################################
+
+#Visualise sequencing depth 
+```{r}
+library(ggplot2)
+# Stats about the phyloseq object
+sponge_phylo
+
+# Statistics for the dataset:
+summary(sample_sums(sponge_phylo)) # Min: 16442; Mean: 32648; Max: 55961
+sponge_read_counts <- sample_sums(sponge_phylo)
+
+# Get the stats
+sponge_min_reads  <- min(sponge_read_counts)
+sponge_max_reads  <- max(sponge_read_counts)
+sponge_mean_reads <- mean(sponge_read_counts)
+
+
+# Make a bar plot of number of reads per sample to visualise sequencing depth
+phy.cleanmelt <- psmelt(sponge_phylo)
+ggplot(phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location)) +
+  geom_bar(stat = "identity") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
+library(plyr)
+library(dplyr)
+
+sponge_rarefaction_curve_data <- calculate_rarefaction_curves(sponge_phylo, c("Observed", "Shannon"),
+                                                       rep(c(1:100 * 10, 1:100 * 1000), each = 100))
+save(sponge_rarefaction_curve_data, file = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/sponge_rarefaction_curve_data.RData")
+```
+
+```{r}
+
+sponge_no_inner_phylo <- subset_samples(sponge_phylo, SampleType != "Sponge inner")
+summary(sample_sums(sponge_no_inner_phylo))
+sponge_no_inner_read_counts <- sample_sums(sponge_no_inner_phylo)
+
+# Get the stats
+sponge_no_inner_min_reads  <- min(sponge_no_inner_read_counts)
+sponge_no_inner_max_reads  <- max(sponge_no_inner_read_counts)
+sponge_no_inner_mean_reads <- mean(sponge_no_inner_read_counts)
+
+
+sponge_no_inner_rarefaction_curve_data <- calculate_rarefaction_curves(sponge_no_inner_phylo, c("Observed", "Shannon"),
+                                                       rep(c(1:100 * 10, 1:100 * 1000), each = 100))
+save(sponge_no_inner_rarefaction_curve_data, file = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/sponge_no_inner_rarefaction_curve_data.RData")
+```
+All sponge 
+```{r}
+load("/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/sponge_rarefaction_curve_data.RData")
+summary(sponge_rarefaction_curve_data) # depth Minimum: 10; mean 4530; max 54000
+
+# Summarise alpha diversity: 
+sponge_rarefaction_curve_data_summary <- ddply(sponge_rarefaction_curve_data, c('Depth', 'Sample', 'Measure'),
+                                        summarise, Alpha_diversity_mean = mean(Alpha_diversity),
+                                        Alpha_diversity_sd = sd(Alpha_diversity))
+
+
+# Add sample data
+sponge_rarefaction_curve_data_summary_verbose <- merge(sponge_rarefaction_curve_data_summary,
+                                                data.frame(sample_data(sponge_phylo)),
+                                                by.x = 'Sample', by.y = 'row.names')
+```
+Sponge without inner 
+```{r}
+load("/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/sponge_no_inner_rarefaction_curve_data.RData")
+summary(sponge_no_inner_rarefaction_curve_data) 
+
+# Summarise alpha diversity: 
+sponge_no_inner_rarefaction_curve_data_summary <- ddply(sponge_no_inner_rarefaction_curve_data, c('Depth', 'Sample', 'Measure'),
+                                        summarise, Alpha_diversity_mean = mean(Alpha_diversity),
+                                        Alpha_diversity_sd = sd(Alpha_diversity))
+
+
+# Add sample data
+sponge_no_inner_rarefaction_curve_data_summary_verbose <- merge(sponge_no_inner_rarefaction_curve_data_summary,
+                                                data.frame(sample_data(sponge_no_inner_phylo)),
+                                                by.x = 'Sample', by.y = 'row.names')
+```
+
+All
+```{r}
+sponge_rarefaction.plot <- ggplot(
+  data = sponge_rarefaction_curve_data_summary_verbose,
+  mapping = aes(
+    x = Depth,
+    y = Alpha_diversity_mean, 
+    ymin = Alpha_diversity_mean - Alpha_diversity_sd,
+    ymax = Alpha_diversity_mean + Alpha_diversity_sd,
+    colour = Location,
+    group = Sample)) +
+  geom_line() + 
+  facet_wrap(facets = ~ Measure, scales = 'free_y')
+
+sponge_rarefaction.plot
+```
+No inner 
+```{r}
+sponge_no_inner_rarefaction.plot <- ggplot(
+  data = sponge_no_inner_rarefaction_curve_data_summary_verbose,
+  mapping = aes(
+    x = Depth,
+    y = Alpha_diversity_mean, 
+    ymin = Alpha_diversity_mean - Alpha_diversity_sd,
+    ymax = Alpha_diversity_mean + Alpha_diversity_sd,
+    colour = Location,
+    group = Sample)) +
+  geom_line() + 
+  facet_wrap(facets = ~ Measure, scales = 'free_y')
+
+sponge_no_inner_rarefaction.plot
+```
+
+All
+```{r}
+sort(sample_sums(sponge_phylo))[1:10] # lowest is 10936 other than 0
+min(sample_sums(sponge_phylo))
+
+ggplot(phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location )) +
+  geom_bar(stat = "identity") + 
+  geom_hline(aes(yintercept = min(sample_sums(sponge_phylo)))) +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+```
+No inner 
+```{r}
+sort(sample_sums(sponge_no_inner_phylo))[1:10] # lowest is 16355 
+min(sample_sums(sponge_no_inner_phylo))
+
+ggplot(phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location )) +
+  geom_bar(stat = "identity") + 
+  geom_hline(aes(yintercept = min(sample_sums(sponge_no_inner_phylo)))) +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+```
+
+
+
+
+
+#rarify to lowest read 
+All
+```{r}
+set.seed(1)
+rare_depth <- 10936
+sponge_phy.cl.r = rarefy_even_depth(sponge_phylo, sample.size = rare_depth, replace=FALSE)
+sponge_phy.cl.r 
+sponge_phylo 
+total_reads_before <- sum(sample_sums(sponge_phylo))
+
+# Total reads after rarefaction
+total_reads_after <- sum(sample_sums(sponge_phy.cl.r))
+
+# Calculate Percentage Retained [X]
+percent_retained <- (total_reads_after / total_reads_before) * 100
+reads_lost_per_sample <- sample_sums(sponge_phylo) - 10936
+
+# Calculate Mean Loss [Y]
+mean_loss <- mean(reads_lost_per_sample)
+# Check how many unique ASVs survived the cut
+ntaxa(sponge_phy.cl.r) / ntaxa(sponge_phylo) * 100
+
+
+ 
+
+saveRDS(sponge_phy.cl.r, file.path(Final_path, "sponge_phy.cl.rarefied.rds"))
+
+```
+No inner 
+```{r}
+set.seed(1)
+rare_depth_no_inner <- 16355
+sponge_no_inner_phy.cl.r = rarefy_even_depth(sponge_no_inner_phylo, sample.size = rare_depth_no_inner, replace=FALSE)
+sponge_no_inner_phy.cl.r 
+sponge_no_inner_phylo 
+total_reads_before <- sum(sample_sums(sponge_no_inner_phylo))
+
+# Total reads after rarefaction
+total_reads_after <- sum(sample_sums(sponge_no_inner_phy.cl.r))
+
+# Calculate Percentage Retained [X]
+percent_retained <- (total_reads_after / total_reads_before) * 100
+reads_lost_per_sample <- sample_sums(sponge_no_inner_phylo) - 16355
+
+# Calculate Mean Loss [Y]
+mean_loss <- mean(reads_lost_per_sample)
+# Check how many unique ASVs survived the cut
+ntaxa(sponge_no_inner_phy.cl.r) / ntaxa(sponge_no_inner_phylo) * 100
+
+
+
+saveRDS(sponge_no_inner_phy.cl.r, file.path(Final_path, "sponge_no_inner_phy.cl.r.rds"))
+```
+
+
+
+```{r}
+sponge_phy.cleanmelt <- psmelt(sponge_phy.cl.r)
+ggplot(sponge_phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location)) +
+  geom_bar(stat = "identity") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
+sponge_no_inner_phy.cleanmelt <- psmelt(sponge_no_inner_phy.cl.r)
+ggplot(sponge_no_inner_phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location)) +
+  geom_bar(stat = "identity") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+```
+
+
+
+######################################
+######### CORAL RAREFACTION #########
+######################################
+
+```{r}
+# Stats about the phyloseq object
+coral_phylo
+
+# Statistics for the dataset:
+summary(sample_sums(coral_phylo)) # Min: 20830; Mean: 37075; Max: 49559
+coral_read_counts <- sample_sums(coral_phylo)
+
+# Get the stats
+coral_min_reads  <- min(coral_read_counts)
+coral_max_reads  <- max(coral_read_counts)
+coral_mean_reads <- mean(coral_read_counts)
+
+# Make a bar plot of number of reads per sample to visualise sequencing depth
+coral_phy.cleanmelt <- psmelt(coral_phylo)
+ggplot(coral_phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location)) +
+  geom_bar(stat = "identity") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+```
+
+```{r}
+library(plyr)
+library(dplyr) 
+coral_rarefaction_curve_data <- calculate_rarefaction_curves(coral_phylo, c("Observed", "Shannon"),
+                                                       rep(c(1:100 * 10, 1:100 * 1000), each = 100))
+save(coral_rarefaction_curve_data, file = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/coral_rarefaction_curve_data.RData")
+```
+
+```{r}
+load("/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/coral_rarefaction_curve_data.RData")
+summary(coral_rarefaction_curve_data) # depth Minimum: 10; mean 4530; max 54000
+
+# Summarise alpha diversity: 
+coral_rarefaction_curve_data_summary <- ddply(coral_rarefaction_curve_data, c('Depth', 'Sample', 'Measure'),
+                                        summarise, Alpha_diversity_mean = mean(Alpha_diversity),
+                                        Alpha_diversity_sd = sd(Alpha_diversity))
+
+# Add sample data
+coral_rarefaction_curve_data_summary_verbose <- merge(coral_rarefaction_curve_data_summary,
+                                                data.frame(sample_data(coral_phylo)),
+                                                by.x = 'Sample', by.y = 'row.names')
+```
+
+```{r}
+coral_rarefaction.plot <- ggplot(
+  data = coral_rarefaction_curve_data_summary_verbose,
+  mapping = aes(
+    x = Depth,
+    y = Alpha_diversity_mean, 
+    ymin = Alpha_diversity_mean - Alpha_diversity_sd,
+    ymax = Alpha_diversity_mean + Alpha_diversity_sd,
+    colour = Location,
+    group = Sample)) +
+  geom_line() + 
+  facet_wrap(facets = ~ Measure, scales = 'free_y')
+
+coral_rarefaction.plot
+```
+
+```{r}
+sort(sample_sums(coral_phylo))[1:10] # lowest is 20774 other than 0
+min(sample_sums(coral_phylo))
+
+ggplot(coral_phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location )) +
+  geom_bar(stat = "identity") + 
+  geom_hline(aes(yintercept = min(sample_sums(coral_phylo)))) +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+```
+
+```{r}
+#rarify to lowest read 
+set.seed(1)
+rare_depth <- 20774
+coral_phy.cl.r = rarefy_even_depth(coral_phylo, sample.size = rare_depth, replace=FALSE)
+coral_phy.cl.r 
+coral_phylo 
+# Total reads before rarefaction
+total_reads_before <- sum(sample_sums(coral_phylo))
+
+# Total reads after rarefaction
+total_reads_after <- sum(sample_sums(coral_phy.cl.r))
+
+# Calculate Percentage Retained [X]
+percent_retained <- (total_reads_after / total_reads_before) * 100
+reads_lost_per_sample <- sample_sums(sponge_phylo) - 20774
+
+# Calculate Mean Loss [Y]
+mean_loss <- mean(reads_lost_per_sample)
+# Check how many unique ASVs survived the cut
+ntaxa(coral_phy.cl.r) / ntaxa(sponge_phylo) * 100
+
+
+saveRDS(coral_phy.cl.r, file.path(Final_path, "coral_phy.cl.rarefied.rds"))
+
+```
+
+
+```{r}
+coral_phy.cleanmelt <- psmelt(coral_phy.cl.r)
+ggplot(coral_phy.cleanmelt, aes(x = Sample, y = Abundance, fill = Location)) +
+  geom_bar(stat = "identity") +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1))
+```
+

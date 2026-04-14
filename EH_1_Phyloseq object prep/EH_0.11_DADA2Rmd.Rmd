@@ -1,0 +1,504 @@
+---
+title: "EH_DADA2_Version_1.1"
+output: html_document
+date: "2025-02-28"
+---
+
+#Install DADA2
+```{r}
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("dada2", version = "3.21")
+library(dada2)
+```
+
+#Get files from folder 
+```{r}
+Final_Path <- "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Unzipped_Clean_Organisms"
+list.files(Final_Path)
+```
+#Define name of samples in folder
+```{r}
+final_fnFs_clean_merged <- sort(list.files(Final_Path, pattern=".effective.fastq", full.names = TRUE))
+final.clean.merged.sample.names<- sapply(strsplit(basename(final_fnFs_clean_merged), "_"), `[`, 1) #Extracts the sample name before "_"
+final.clean.merged.sample.names
+names(final_fnFs_clean_merged) <- final.clean.merged.sample.names
+
+total_raw_reads <- sum(sapply(final_fnFs_clean_merged, function(f) {
+  length(readFastq(f))
+}))
+cat("Total raw reads across all samples:", total_raw_reads, "\n")
+num_samples <- length(final_fnFs_clean_merged)
+cat("Number of samples:", num_samples, "\n")
+```
+#Inspect read quality 
+```{r}
+plotQualityProfile(final_fnFs_clean_merged[1:10])
+#shows the quality score of the first 10 files 
+```
+```{r}
+final_filtered_path <- file.path(Final_Path, "final_filtered")
+if (!dir.exists(final_filtered_path)) {
+  dir.create(final_filtered_path, recursive = TRUE)
+}
+file.exists(final_filtered_path) # checking if folder exists
+final_filtered_files <- file.path(final_filtered_path, paste0(final.clean.merged.sample.names, "_filtered.fastq.gz"))
+#This code ensures that a directory exists for storing filtered FASTQ files and generates the full paths for those files.
+```
+
+#Testing how many reads would be removed - see if it is substantial or under 5% (just to check removal)
+```{r}
+library(ShortRead)
+ 
+# Function to count Ns in a FASTQ file
+count_Ns <- function(fastq_file) {
+  reads <- readFastq(fastq_file)
+  sequences <- sread(reads)
+  n_counts <- vcountPattern("N", sequences)
+  return(n_counts)
+}
+ 
+# Apply to all files
+n_counts_list <- lapply(final_fnFs_clean_merged, count_Ns)
+ 
+# Summarize the prevalence of Ns - Calculates total reads, number & percentage of reads with Ns, mean, and max Ns per read.
+summary_n_counts <- sapply(n_counts_list, function(x) {
+  c(
+    Total_Reads = length(x),
+    Reads_with_Ns = sum(x > 0),
+    Percent_Reads_with_Ns = mean(x > 0) * 100,
+    Mean_Ns_per_Read = mean(x),
+    Max_Ns_per_Read = max(x)
+  )
+})
+ 
+# Print summary
+print(summary_n_counts)
+
+# Assuming final_fnFs_clean_merged is a list of file paths
+file_names <- basename(final_fnFs_clean_merged)  # Extract file names
+file_names_cleaned <- gsub("_effective_fastq\\.fastq$", "", file_names) # removes _effective_fastq\\.fastq to make file names better
+colnames(summary_n_counts) <- file_names_cleaned  # Assign file names as column names
+
+# Print the updated summary
+print(summary_n_counts)
+```
+
+#Removing ambiguous reads 
+```{r}
+final_filtered_out <- filterAndTrim(final_fnFs_clean_merged, final_filtered_files,
+                               truncLen=0,  # No truncation since reads are already merged
+                               maxN=0,      # Discard reads with Ns
+                               maxEE=3,   # Maximum expected errors - reads with more than 2 expected erroers 
+                               truncQ=3,    # Truncate reads at the first instance of a quality score less than or equal to 2
+                               compress=TRUE,
+                               multithread=TRUE) 
+
+print(final_filtered_out)
+
+# Total raw reads (before filtering)
+total_raw <- sum(final_filtered_out[, "reads.in"])
+
+# Total filtered reads (after filtering)
+total_filtered <- sum(final_filtered_out[, "reads.out"])
+
+# Overall retention percentage
+percent_retained <- (total_filtered / total_raw) * 100
+cat(sprintf("Overall retention: %.1f%%\n", percent_retained))
+```
+
+
+#optional 
+```{r}
+#See where most were removed from
+print(final_filtered_out)
+
+final_filtered_out <- data.frame(final_filtered_out)
+
+
+# Calculate the difference in base R
+final_filtered_out$Difference <- final_filtered_out$reads.in - final_filtered_out$reads.out
+
+# Print the result
+print(final_filtered_out)
+
+# Sort by Difference in descending order
+sorted_final_filtered_out <- final_filtered_out[order(-final_filtered_out$Difference), ]
+
+# Print the sorted result
+print(sorted_final_filtered_out)
+
+# Add the Percentage column in Base R
+sorted_final_filtered_out$Percentage <- (sorted_final_filtered_out$Difference / sorted_final_filtered_out$reads.in) * 100
+
+# Print the updated data frame
+print(sorted_final_filtered_out)
+
+# Sort by Percentage in descending order
+sorted_final_filtered_out <- sorted_final_filtered_out[order(-sorted_final_filtered_out$Percentage), ]
+
+# Print the updated and sorted data frame
+print(sorted_final_filtered_out)
+```
+#Calculating read lengths - optional 
+```{r}
+library(Biostrings)
+
+count_Ns <- function(fastq_file) {
+  reads <- readFastq(fastq_file)
+  sequences <- sread(reads)
+  
+  # Count the number of "N"s in each read
+  n_counts <- vcountPattern("N", sequences)
+  
+  # Calculate the length of each read
+  read_lengths <- width(sequences)
+  
+  # Return both the "N" counts and read lengths
+  return(list(n_counts = n_counts, read_lengths = read_lengths))
+}
+
+# Apply to all files
+n_counts_list <- lapply(final_fnFs_clean_merged, count_Ns)
+
+# Summarize read lengths
+read_length_summary <- sapply(n_counts_list, function(x) {
+  c(
+    Mean_Read_Length = mean(x$read_lengths),
+    Min_Read_Length = min(x$read_lengths),
+    Max_Read_Length = max(x$read_lengths)
+  )
+})
+
+# Print the read length summary
+print(read_length_summary)
+```
+#Link N count and read length outputs to see relationship between read and ambiguous reads - optional 
+```{r}
+library(Biostrings)
+
+count_Ns <- function(fastq_file) {
+  reads <- readFastq(fastq_file)
+  sequences <- sread(reads)
+  
+  # Count the number of "N"s in each read
+  n_counts <- vcountPattern("N", sequences)
+  
+  # Calculate the length of each read
+  read_lengths <- width(sequences)
+  
+  # Create a data frame linking N counts and read lengths
+  result <- data.frame(
+    N_Count = n_counts,
+    Read_Length = read_lengths
+  )
+  
+  return(result)
+}
+
+n_counts_list <- lapply(final_fnFs_clean_merged, count_Ns)
+combined_results <- do.call(rbind, n_counts_list)
+
+# Add a column for the file name
+file_names <- basename(final_fnFs_clean_merged)
+
+combined_results$File <- rep(file_names, sapply(n_counts_list, nrow))
+
+library(ggplot2)
+
+ggplot(combined_results, aes(x = Read_Length, y = N_Count)) +
+  geom_point(alpha = 0.5) +
+  labs(
+    title = "N Counts vs. Read Lengths",
+    x = "Read Length",
+    y = "Number of Ns"
+  ) +
+  theme_minimal()
+
+#correlation 
+correlation <- cor(combined_results$Read_Length, combined_results$N_Count)
+print(paste("Correlation between read length and N count:", correlation))
+# This shows that the length of the read doesn not impact the amount of Ns in the read 
+
+# Calculate the total number of reads with Ns
+total_reads_with_Ns <- sum(combined_results$N_Count > 0)
+
+# Total number of reads
+total_reads <- nrow(combined_results)
+
+# Percentage of reads with Ns
+percent_with_Ns <- (total_reads_with_Ns / total_reads) * 100
+
+# Classify based on percentage
+if (percent_with_Ns < 1) {
+  ns_classification <- "rare"
+} else if (percent_with_Ns >= 1 & percent_with_Ns <= 10) {
+  ns_classification <- "moderate"
+} else {
+  ns_classification <- "common"
+}
+
+cat(sprintf("Ambiguous bases (Ns) were %s, occurring in %.2f%% of raw reads.\n", ns_classification, percent_with_Ns))
+
+```
+
+
+
+#Error rates 
+```{r}
+final_err <- learnErrors(final_filtered_files, multithread=TRUE)
+```
+#plot error 
+```{r}
+plotErrors(final_err, nominalQ=TRUE)
+```
+
+```{r}
+original_reads <- readFastq(final_filtered_files)
+original_reads_count <- length(original_reads)
+print(paste("Number of reads in original file:", original_reads_count))
+
+final_derep <- derepFastq(final_filtered_files) # this is unique samples in entire dataset 
+
+## Length of the dereplicated object will give the number of unique sequences
+derep_reads_count <- length(final_derep)
+print(paste("Number of unique reads after dereplication:", derep_reads_count))
+
+```
+
+#DEREPLICATION for inidividual samples 
+```{r}
+library(dada2)
+final_filtered_files
+# Define the common prefix and suffix to remove
+prefix <- "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Unzipped_Clean_Organisms/final_filtered/"
+suffix <- "_filtered.fastq.gz"
+
+# Remove the prefix and suffix from each file name
+simplified_names <- gsub(prefix, "", final_filtered_files)
+simplified_names <- gsub(suffix, "", simplified_names)
+
+# Print the result
+print(simplified_names)
+
+# Initialize a list to store dereplicated objects and read statistics
+final_derep_list <- list()
+read_stats <- data.frame(Sample = simplified_names, Input_Reads = NA, Unique_Reads = NA, Reads_Removed = NA, Percentage_Removed = NA)
+
+# Loop through each sample name and process
+for (i in seq_along(final_filtered_files)) {
+  sample_path <- final_filtered_files[i]  # Full file path
+  sample_name <- simplified_names[i]  # Simplified name
+  
+  # Read the total number of reads from the original FASTQ file
+  input_reads <- length(getSequences(sample_path))  # Total input reads
+  
+  # Dereplicate using full path
+  derep <- derepFastq(sample_path)
+  
+  # Store in list with simplified name
+  final_derep_list[[sample_name]] <- derep
+  
+  # Get the number of unique reads after dereplication
+  unique_reads <- length(derep$uniques)
+  
+  # Calculate reads removed
+  reads_removed <- input_reads - unique_reads
+  percentage_removed <- (reads_removed / input_reads) * 100
+  
+  # Store statistics
+  read_stats[i, "Input_Reads"] <- input_reads
+  read_stats[i, "Unique_Reads"] <- unique_reads
+  read_stats[i, "Reads_Removed"] <- reads_removed
+  read_stats[i, "Percentage_Removed"] <- percentage_removed
+}
+
+# Print summary statistics
+print(read_stats)
+
+```
+#DENOISING
+```{r}
+
+# Initialize a dataframe to store read loss stats
+dada_read_stats <- data.frame(Sample = names(final_derep_list), 
+                              Unique_Reads = NA, 
+                              Denoised_Reads = NA, 
+                              Reads_Removed = NA, 
+                              Percentage_Removed = NA)
+
+# Initialize a list to store dada output
+final_dada_list <- list()
+
+# Loop through each sample to apply dada() and track read loss
+for (i in seq_along(names(final_derep_list))) {
+  sample_name <- names(final_derep_list)[i]  # Get sample name
+  
+  # Run dada on the dereplicated sequences
+  dada_out <- dada(final_derep_list[[sample_name]], err = final_err, multithread = TRUE)
+  
+  # Store the dada result
+  final_dada_list[[sample_name]] <- dada_out
+  
+  # Get number of unique reads (pre-dada)
+  unique_reads <- sum(final_derep_list[[sample_name]]$uniques)  
+  
+  # Get number of denoised reads (post-dada)
+  denoised_reads <- sum(dada_out$denoised)
+  
+  # Calculate read loss
+  reads_removed <- unique_reads - denoised_reads
+  percentage_removed <- (reads_removed / unique_reads) * 100
+  
+  # Store stats
+  dada_read_stats[i, "Unique_Reads"] <- unique_reads
+  dada_read_stats[i, "Denoised_Reads"] <- denoised_reads
+  dada_read_stats[i, "Reads_Removed"] <- reads_removed
+  dada_read_stats[i, "Percentage_Removed"] <- percentage_removed
+}
+
+# Print summary statistics
+print(dada_read_stats)
+print(final_dada_list)
+
+
+
+# Initialize a dataframe to store ASV stats
+asv_stats <- data.frame(Sample = names(final_dada_list), 
+                        Unique_ASVs = NA)
+
+# Loop through each sample to extract the number of unique ASVs
+for (i in seq_along(names(final_dada_list))) {
+  sample_name <- names(final_dada_list)[i]  # Get sample name
+  
+  # Get the denoised sequences (ASVs) from dada output
+  dada_out <- final_dada_list[[sample_name]]
+  
+  # Extract the unique ASVs (using $sequence or $denoised)
+  unique_asvs <- dada_out$sequence  # This contains the unique ASVs
+  
+  # Count the number of unique ASVs
+  num_unique_asvs <- length(unique_asvs)
+  
+  # Store the number of unique ASVs in the dataframe
+  asv_stats[i, "Unique_ASVs"] <- num_unique_asvs
+}
+
+# Print the ASV stats summary
+print(asv_stats)
+# Total number of unique ASVs across all samples
+total_unique_asvs <- sum(asv_stats$Unique_ASVs)
+cat(sprintf("A total of %d unique ASVs were identified after error correction and denoising.\n", total_unique_asvs))
+
+```
+
+
+#Making sequence table 
+```{r}
+# Construct the sequence table
+final_seq_table <- makeSequenceTable(final_dada_list)
+
+# Check dimensions (number of samples x number of ASVs)
+dim(final_seq_table)
+
+# Print the first few rows for inspection
+head(final_seq_table)
+View(final_seq_table)
+```
+
+#Removing the chimeras 
+```{r}
+# Remove chimeras
+final_seq_table_nochim <- removeBimeraDenovo(final_seq_table, method="consensus", multithread=TRUE)
+```
+
+```{r}
+# Inspect the sequence table dimensions
+dim(final_seq_table_nochim)
+sum(final_seq_table_nochim)/sum(final_seq_table) #approximately 92.7% of the reads in your sequence table remained after chimera removal
+
+# Calculate the percentage of reads removed
+percentage_removed <- 100 * (1 - sum(final_seq_table_nochim) / sum(final_seq_table))
+cat(sprintf("Chimera removal eliminated %.2f%% of inferred sequences.\n", percentage_removed))
+
+# Count the number of non-chimeric ASVs (unique rows in the sequence table)
+num_non_chimeric_asvs <- nrow(final_seq_table_nochim)
+cat(sprintf("The final ASV table contains %d non-chimeric ASVs.\n", num_non_chimeric_asvs))
+
+```
+
+
+#Assign taxonomy to sequences 
+```{r}
+
+# Assign taxonomy using a reference database (e.g., SILVA)
+final_taxa <- assignTaxonomy(final_seq_table_nochim, "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Unzipped_Clean_Organisms/taxonomy/silva_nr99_v138.2_toSpecies_trainset.fa.gz", multithread=TRUE)
+
+```
+
+```{r}
+# Add species-level assignment if desired
+final_taxa <- addSpecies(final_taxa,"/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Unzipped_Clean_Organisms/taxonomy/silva_v138.2_assignSpecies.fa.gz")
+
+
+```
+
+#Inspect Taxa assignments
+```{r}
+taxa_print <- final_taxa  # Removing sequence rownames for display
+rownames(taxa_print) <- NULL
+print(taxa_print)
+```
+
+#Saving resutls
+```{r}
+# Save the results to files
+saveRDS(final_seq_table_nochim, file.path(Final_Path, "final_seq_table_nochim.rds"))
+saveRDS(final_taxa, file.path(Final_Path, "final_taxa.rds"))
+
+# Optional: Export the sequence table and taxonomy as CSV files
+write.csv(final_seq_table_nochim, file.path(Final_Path, "Final_sequence_table.csv"))
+write.csv(final_taxa, file.path(Final_Path, "Final_taxonomic_assignments.csv"))
+```
+###########################################################
+###################EXPLAINTION OF CODE#####################
+###########################################################
+
+
+# 1. Install and Load DADA2
+#       Checks if BiocManager is installed and installs DADA2 if needed.
+#       Loads the DADA2 library.
+# 2. Load Files from a Folder
+#       Specifies the directory containing sequencing data.
+#       Lists all files in that directory.
+# 3. Define Sample Names
+#       Extracts sample names from filenames, keeping only the part before the first underscore (_).
+# 4. Inspect Read Quality
+#       Plots the quality scores for the first 10 FASTQ files to assess sequencing read quality.
+# 5. Prepare for Filtering
+#       Creates a new directory for storing filtered FASTQ files.
+#       Checks if the directory exists and defines paths for filtered output files.
+# 6. Check for Ambiguous Reads (Ns in Sequences)
+#       Uses the ShortRead package to count ambiguous bases (Ns) in reads.
+#       Summarizes the prevalence of Ns (how many reads contain them and their distribution).
+# 7. Filter and Trim Reads
+#       Removes reads with ambiguous bases (Ns).
+#       Filters out reads with too many expected errors (maxEE=2.0).
+#       Trims reads at the first low-quality base (truncQ=2).
+# 8. Learn Error Rates
+#       Estimates sequencing error rates from the filtered data.
+#       Plots the error rate model.
+# 9. Denoising and Dereplication
+#       Collapses identical reads to speed up processing (derepFastq).
+#       Applies the DADA2 error model to infer true biological sequences.
+# 10. Build Sequence Table
+#       Constructs a table containing the unique sequence variants and their counts across samples.
+# 11. Remove Chimeras
+#       Identifies and removes chimeric sequences (artifacts from sequencing).
+# 12. Assign Taxonomy
+#       Assigns taxonomy to sequences using a reference database (e.g., SILVA).
+#       Optionally assigns species-level taxonomy.
+# 13. Inspect and Save Results
+#       Prints assigned taxonomy.
+#       Saves the processed sequence table and taxonomy to .rds and .csv files for later use
+

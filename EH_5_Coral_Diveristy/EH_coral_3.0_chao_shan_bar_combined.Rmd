@@ -1,0 +1,77 @@
+---
+title: "EH_Coral_chao_shan_bar"
+output: html_document
+date: "2026-04-06"
+---
+
+```{r}
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+getwd()
+source("EH_coral_1.0_Chao1_GLM.R")
+source("EH_coral_1.1_Shannon_GLM.R")
+source("EH_coral_All_Phylum_Bar_plot.R")
+```
+
+```{r}
+
+
+library(gridExtra)
+library(grid)
+library(patchwork)
+
+# Extract legends
+get_legend <- function(plot) {
+  g <- ggplotGrob(plot)
+  leg <- which(sapply(g$grobs, function(x) x$name) == "guide-box")
+  legend <- g$grobs[[leg]]
+  return(legend)
+}
+
+legend1 <- get_legend(all_phylum_bar_plot)  # e.g. main plot legend
+
+
+# Define plots without legends
+all_phylum_bar_plot_noleg <- all_phylum_bar_plot + 
+  theme(legend.position = "none",
+        axis.title.x = element_blank()) +
+  labs(tag = "a)")
+violin_chao_noleg <- violin_chao + 
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 0,hjust = 0.5, vjust = 0.5),
+    axis.title.x = element_blank())+
+  labs(tag = "b)")
+
+violin_shannon_noleg <- violin_shannon + 
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 0,hjust = 0.5, vjust = 0.5),
+    axis.title.x = element_blank()
+  )+
+  labs(tag = "c)")
+# Compose the top row: main plot + legends (3 columns)
+top_row <- all_phylum_bar_plot_noleg + legend1 +
+           plot_layout(widths = c(2, 1)) 
+
+# Compose bottom row: two violin plots side-by-side
+bottom_row <- (violin_chao_noleg | violin_shannon_noleg) +
+           plot_layout(widths = c(1.5, 1.5))
+
+
+# Combine top and bottom rows stacked
+final_layout <- top_row / bottom_row + plot_layout(heights = c(3,2), widths = c(3,2)) 
+
+
+print(final_layout)
+
+
+ggsave(
+  filename = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Figures/Final_coral_chao_shan_bar_Plot.png",
+  plot = final_layout,
+  width = 12,       # set width in inches
+  height = 8,       # set height in inches
+  dpi = 300         # resolution
+)
+```
+
+

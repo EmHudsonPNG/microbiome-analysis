@@ -1,0 +1,242 @@
+---
+title: "EH_10.0_heatmap_enriched_combined"
+output: html_document
+date: "2025-06-17"
+---
+
+```{r}
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+getwd()
+source("EH_7.0_Core_heat_enriched.R")
+source("EH_8.0_Non_core_heat_enriched.R")
+source("EH_9.0_ISA_heat_enriched.R")
+```
+
+
+
+```{r}
+#Core plots 
+Sponge_heatmap_phylum_Core_edit <- Sponge_heatmap_phylum_Core +
+  theme(legend.position = "none",
+        axis.text.y = element_text(face = "italic"),
+        axis.title.y = element_text(color = "white"),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(), 
+        plot.margin = margin(t = 5, r = 5, b = 17, l = 10))
+Vent_Non_Log2Fold_phylum_Core_edit <- Vent_Non_Log2Fold_phylum_Core +
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_blank(),
+        plot.margin = margin(t = 25, r = 5, b = 5, l = 25))
+Vent_Edge_Log2Fold_phylum_Core_edit <- Vent_Edge_Log2Fold_phylum_Core +
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_blank(),
+        plot.margin = margin(t = 25, r = 5, b = 5, l = 25))
+Non_Edge_Log2Fold_phylum_Core_edit <- Non_Edge_Log2Fold_phylum_Core +
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_blank(),
+        plot.margin = margin(t = 25, r = 5, b = 5, l = 25))
+
+#Non core plots 
+Sponge_heatmap_phylum_non_Core_edit <- Sponge_heatmap_phylum_non_Core+
+  theme(legend.position = "none",
+        axis.text.y = element_text(face = "italic"),
+        axis.title.x = element_blank(),
+        axis.text.x = element_blank(),
+        strip.text = element_blank(),
+        plot.margin = margin(t = 5, r = 5, b = 17, l = 1))
+Vent_Non_Log2Fold_phylum_non_Core_edit <- Vent_Non_Log2Fold_phylum_non_Core+
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_blank(),
+        plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
+Vent_Edge_Log2Fold_phylum_non_Core_edit <- Vent_Edge_Log2Fold_phylum_non_Core+
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_blank(),
+        plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
+Non_Edge_Log2Fold_phylum_non_Core_edit <- Non_Edge_Log2Fold_phylum_non_Core+
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_blank(),
+        plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
+
+#ISA plots 
+Sponge_heatmap_phylum_ISA_edit <- Sponge_heatmap_phylum_ISA+
+  theme(legend.position = "bottom",
+        axis.text.y = element_text(face = "italic"),
+        axis.title.y = element_text(color = "white"),
+        axis.title.x = element_text(color = "white"),
+        axis.text.x = element_blank(),
+        strip.text = element_blank(),
+        plot.margin = margin(t = 5, r = 5, b = 17, l = 1))
+Vent_Non_Log2Fold_phylum_ISA_edit <- Vent_Non_Log2Fold_phylum_ISA+
+  theme(legend.position = "none",
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_text(size = 14, color = "white"),
+        plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
+Vent_Edge_Log2Fold_phylum_ISA_edit <- Vent_Edge_Log2Fold_phylum_ISA+
+  theme(legend.position = "none",
+        legend.title = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_text(size = 14),
+        plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
+Non_Edge_Log2Fold_phylum_ISA_edit <- Non_Edge_Log2Fold_phylum_ISA+
+  theme(legend.position = "none",
+        legend.title = element_blank(),
+        axis.title.y = element_blank(),
+        axis.text.y = element_blank(), 
+        axis.text.x = element_text(size = 12), 
+        axis.title.x = element_text(size = 14, color = "white"),
+        plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
+
+
+combined_plot <- ggarrange(
+  Sponge_heatmap_phylum_Core_edit,
+  Vent_Non_Log2Fold_phylum_Core_edit,
+  Vent_Edge_Log2Fold_phylum_Core_edit,
+  Non_Edge_Log2Fold_phylum_Core_edit,
+  Sponge_heatmap_phylum_non_Core_edit,
+  Vent_Non_Log2Fold_phylum_non_Core_edit,
+  Vent_Edge_Log2Fold_phylum_non_Core_edit,
+  Non_Edge_Log2Fold_phylum_non_Core_edit,
+  Sponge_heatmap_phylum_ISA_edit,
+  Vent_Non_Log2Fold_phylum_ISA_edit,
+  Vent_Edge_Log2Fold_phylum_ISA_edit,
+  Non_Edge_Log2Fold_phylum_ISA_edit,
+  ncol = 4, nrow = 3 , widths = c(3, 1, 1, 1), heights = c(0.8,2,2))
+combined_plot
+```
+
+```{r}
+library(cowplot)
+library(grid)
+# Dummy data with a factor for legend groups
+legend_data <- data.frame(
+  group = factor(c("Vent", "Non-vent", "Vent Edge"),
+                 levels = c("Vent", "Non-vent", "Vent Edge"))
+)
+
+# Create a plot with mapped aesthetics that produce a legend
+legend_plot <- ggplot(legend_data, aes(x = group, y = 1, fill = group)) +
+  geom_tile(show.legend = TRUE) +  # tiles produce a fill legend
+  scale_fill_manual(
+    name = "Enriched at",
+    values = c("Vent" = "#FB8072", "Non-vent" = "#8DD3C7", "Vent Edge" = "#BEBADA")
+  ) +
+  theme_classic() +
+  theme(legend.position = "bottom")
+
+# Extract the legend
+legend_only <- cowplot::get_legend(legend_plot)
+
+# Convert the ggplot object to a grob (graphical object)
+legend_grob <- ggplotGrob(legend_plot)
+
+# Inspect grob names to find the legend (guide-box)
+legend_index <- which(sapply(legend_grob$grobs, function(x) x$name) == "guide-box")
+
+if(length(legend_index) == 0) {
+  stop("No legend (guide-box) found in the plot grob!")
+}
+
+# Extract the legend grob
+legend_only <- legend_grob$grobs[[legend_index]]
+
+# Plot legend only to check it
+grid::grid.newpage()
+grid::grid.draw(legend_only)
+
+```
+
+```{r}
+library(ggpubr)
+
+# A blank white plot (so background is white, not transparent)
+blank_white_plot <- ggplot() +
+  theme_void() +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA)
+  )
+
+
+Vent_Edge_Log2Fold_phylum_non_ISA_edit_leg <- plot_grid(
+  Vent_Edge_Log2Fold_phylum_ISA_edit,
+  legend_only,
+  ncol = 1,
+  rel_heights = c(2, 0.55)
+) +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA)
+  )
+library(cowplot)
+
+# Add an empty placeholder below the plot
+Vent_Non_Log2Fold_phylum_ISA_edit_blank <- plot_grid(
+  Vent_Non_Log2Fold_phylum_ISA_edit,
+   blank_white_plot,
+  ncol = 1,
+  rel_heights = c(2, 0.55)  # Adjust 0.3 to match the legend height in the other plot
+)
+Non_Edge_Log2Fold_phylum_ISA_edit_blank <- plot_grid(
+  Non_Edge_Log2Fold_phylum_ISA_edit,
+   blank_white_plot,
+  ncol = 1,
+  rel_heights = c(2, 0.55)  # Same height as the legend padding
+)
+
+
+combined_plot2 <- ggarrange(
+  Sponge_heatmap_phylum_Core_edit,
+  Vent_Non_Log2Fold_phylum_Core_edit,
+  Vent_Edge_Log2Fold_phylum_Core_edit,
+  Non_Edge_Log2Fold_phylum_Core_edit,
+  Sponge_heatmap_phylum_non_Core_edit,
+  Vent_Non_Log2Fold_phylum_non_Core_edit,
+  Vent_Edge_Log2Fold_phylum_non_Core_edit,
+  Non_Edge_Log2Fold_phylum_non_Core_edit,
+  Sponge_heatmap_phylum_ISA_edit,
+  Vent_Non_Log2Fold_phylum_ISA_edit_blank,
+  Vent_Edge_Log2Fold_phylum_non_ISA_edit_leg,
+  Non_Edge_Log2Fold_phylum_ISA_edit_blank,
+  ncol = 4, nrow = 3 , widths = c(2, 1, 1, 1), heights = c(0.7,1.5,2),
+  labels = c("a)", "b)", "c)", "d)","e)", "f)", "g)","h)", "i)", "j)", "k)", "l)"),
+  label.x = 0,   # move right a bit
+  label.y = 0.98, 
+  font.label = list(size = 10))
+combined_plot2
+
+ggsave(
+  filename = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Figures/23_03_25_enriched_plot.png",
+  plot = combined_plot2,
+  width = 12,       # set width in inches
+  height = 7,       # set height in inches
+  dpi = 300         # resolution
+)
+```
+
+
+
+
+
+
+
+

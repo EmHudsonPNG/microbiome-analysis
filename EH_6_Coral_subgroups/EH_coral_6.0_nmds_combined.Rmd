@@ -1,0 +1,115 @@
+---
+title: "EH_coral_nmds_combined"
+output: html_document
+date: "2026-04-06"
+---
+```{r}
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+getwd()
+source("EH_coral_3.1_Core_NMDS.R")
+source("EH_coral_4.1_non_Core_NMDS.R")
+source("EH_coral_5.1__NMDS.R")
+source("EH_coral_All_Phylum_Bar_plot.R")
+```
+```{r}
+all_phylum_bar_plot
+nmds
+spider
+core_phylum_bar_plot
+core_nmds
+core_spider
+non_core_phylum_bar_plot
+non_core_nmds
+non_core_spider
+```
+
+```{r}
+library(ggplot2)
+
+# Assuming all plots are ggplot objects
+
+all_phylum_bar_plot_2 <- all_phylum_bar_plot + 
+  theme(legend.position = "none", 
+        axis.text.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(color = "white"))
+
+nmds <- nmds + 
+  theme(legend.position = "none", axis.title.y = element_text(color = "white"), axis.title.x = element_blank()) +
+  xlim(-0.9, 0.4)  # Set x limits for nmds
+
+spider <- spider + 
+  theme(legend.position = "none", axis.title.y = element_text(color = "white"), axis.title.x = element_blank())  # Keep title and strip text
+
+# Edit other plots to remove titles, strip text, and legends
+core_phylum_bar_plot <- core_phylum_bar_plot + 
+  theme(legend.position = "none", strip.text = element_blank(), plot.title = element_blank(),
+         axis.title.x = element_blank(), 
+        axis.text.x = element_blank())
+
+core_nmds <- core_nmds + 
+  theme(legend.position = "none", strip.text = element_blank(), plot.title = element_blank(), axis.title.x = element_blank()) +
+  xlim(-0.5, 0.5)  # Set x limits for core_nmds
+
+core_spider <- core_spider + 
+  theme(legend.position = "none", strip.text = element_blank(), plot.title = element_blank(), axis.title.x = element_blank())
+
+non_core_phylum_bar_plot <- non_core_phylum_bar_plot + 
+  theme(legend.position = "none", strip.text = element_blank(), plot.title = element_blank(),
+        axis.title.y = element_text(color = "white"))
+
+non_core_nmds <- non_core_nmds + 
+  theme(legend.position = "none", strip.text = element_blank(), plot.title = element_blank(), axis.title.y = element_text(color = "white")) +
+  ylim(-0.5, 0.5)  # Set y limits for non_core_nmds
+
+non_core_spider <- non_core_spider + 
+  theme(legend.position = "none", strip.text = element_blank(), plot.title = element_blank(), axis.title.y = element_text(color = "white"))
+
+library(patchwork)
+
+# Combine plots using patchwork
+combined_plot <- ggarrange(
+  all_phylum_bar_plot_2, nmds, spider,
+  core_phylum_bar_plot, core_nmds, core_spider,
+  non_core_phylum_bar_plot, non_core_nmds, non_core_spider,
+  ncol = 3, nrow = 3,
+  widths = c(2, 1, 0.8),
+  heights = c(0.8,0.8,0.9),
+  labels = c("a)", "b)", "c)", "d)", "e)", "f)", "g)", "h)", "i)"),
+  label.x = 0,
+  label.y = 0.98,
+  font.label = list(size = 10)
+)
+# Print the combined plot
+print(combined_plot)
+
+ggsave(
+  filename = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Figures/Final_coral_bar_nmds_spider_Plot.png",
+  plot = combined_plot,
+  width = 16,       # set width in inches
+  height = 8,       # set height in inches
+  dpi = 300         # resolution
+)
+
+
+```
+
+```{r}
+all_phylum_bar_plot <- all_phylum_bar_plot + 
+  theme(legend.position = "right", 
+        legend.direction = "vertical",  # Set legend direction to vertical
+        legend.box = "vertical",        # Ensure the box layout is vertical
+        axis.text.x = element_blank(),
+        axis.title.x = element_blank(),
+        axis.title.y = element_text(color = "white")) +
+  guides(fill = guide_legend(ncol = 1))  # Ensure that legend items are in a single column
+ggsave(
+  filename = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Figures/Final_coral_all_phylum_bar_plot_Plot.png",
+  plot = all_phylum_bar_plot,
+  width = 8,       # set width in inches
+  height = 16,       # set height in inches
+  dpi = 300         # resolution
+)
+```
+
+

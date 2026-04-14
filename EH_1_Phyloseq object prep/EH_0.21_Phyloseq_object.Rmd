@@ -1,0 +1,184 @@
+---
+title: "EH_Phyloseq_object_Version_1.1"
+output: html_document
+date: "2025-03-04"
+---
+
+#Import and downloading phyloseq
+```{r}
+if (!requireNamespace("BiocMannager", quietly = TRUE))
+    install.packages("BiocManager")
+BiocManager::install("phyloseq")
+BiocManager::install("microbiome")
+BiocManager::install("tidyverse")
+BiocManager::install("ggplot2")
+
+library(phyloseq)
+library(ggplot2)
+library(microbiome)
+library(tidyverse )
+```
+
+```{r}
+Final_path <- "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Unzipped_Clean_Organisms"
+list.files(Final_path)
+```
+
+
+
+# Summon final seqtab and final taxa for phyloseq object
+```{r}
+final_seq_table_nochim <- readRDS(file.path(Final_path, "final_seq_table_nochim.rds"))
+final_taxa <- readRDS(file.path(Final_path, "final_taxa.rds"))
+list.files(Final_path)
+```
+#Extracting variable 
+```{r}
+#Extract variables from file names 
+final_samples_out <- rownames(final_seq_table_nochim)
+final_sampleID <- gsub("_filtered.fastq.gz$", "", final_samples_out)  # Remove '_filtered_fastq_gz'
+final_sampleID <- gsub("\\.", "_", final_sampleID)  # Replace '.' with '_'
+
+final_sample_type <- ifelse(grepl("C", final_sampleID), "Coral",
+                     ifelse(grepl("B", final_sampleID), "Blank", 
+                            ifelse(grepl("_[567]$", final_sampleID), "Sponge inner", 
+                                   "Sponge")))
+
+final_sample_num <- gsub("[^0-9_]", "", final_sampleID) ## Keep only digits and underscores
+final_sample_num[final_sample_num == ""] <- NA  # Replace empty results with NA
+library(dplyr)
+
+final_location <- case_when(
+  substr(final_sampleID, 1, 2) %in% c("NV", "WV", "CC") ~ "Non-vent",
+  substr(final_sampleID, 1, 2) %in% c("VS", "VC") ~ "Vent",
+  TRUE ~ "Blank"
+)
+
+final_site <- case_when(
+  substr(final_sampleID, 1, 2) == "WV" ~ "Non-Vent-west",
+  substr(final_sampleID, 1, 3) == "NVE" ~ "Vent Edge",
+  substr(final_sampleID, 1, 2) == "NV" ~ "Non-vent",
+  substr(final_sampleID, 1, 2) == "VS" ~ "Vent",
+  substr(final_sampleID, 1, 2) == "CC" ~ "Non-vent",
+  substr(final_sampleID, 1, 2) == "VC" ~ "Vent",
+  TRUE ~ "Blank"
+)
+```
+
+#Checking variables
+```{r}
+final_samples_out 
+final_sampleID 
+final_sample_type 
+final_sample_num 
+final_location 
+final_site
+```
+```{r}
+#Create data frame with sample data for phyloseq
+final_sample_data <- data.frame(SubjectID=final_sampleID, Location=final_location, SampleType=final_sample_type, Site=final_site)
+rownames(final_sample_data) <- final_samples_out
+head(final_sample_data)
+View(final_sample_data)
+```
+
+#Create phyloseq object 
+```{r}
+final_phylo <- phyloseq(otu_table(final_seq_table_nochim, taxa_are_rows=FALSE), 
+               sample_data(final_sample_data), 
+               tax_table(final_taxa))
+
+final_phylo # has otu table, sample data (metadata) and taxa table
+```
+
+```{r}
+otu_table <- otu_table(final_phylo)
+sample_data <- sample_data(final_phylo)
+
+#Identify and group blank samples 
+blank_samples <- rownames(sample_data[sample_data$SampleType == "Blank", ])
+
+#extract the otus from the blanks 
+blank_otus <- colSums(otu_table[blank_samples, ]) > 0
+
+#Removing blanks from data set 
+#Otu -> subset to remove blanks 
+filtered_otu_table <- otu_table[, !blank_otus]
+
+#creating a new filtered phyloseq object without the blanks 
+
+filtered_phylo <- phyloseq(
+  otu_table(filtered_otu_table, taxa_are_rows = FALSE),
+  sample_data(final_phylo),
+  tax_table(final_phylo)
+)
+                           
+filtered_phylo
+#this removes the contaminents from the entire otu table
+
+#Seeing what was removed overall 
+total_reads_before <- sum(otu_table)
+total_reads_after <- sum(filtered_otu_table)
+reads_removed <- total_reads_before - total_reads_after
+cat("Reads removed:", reads_removed, "\n")
+
+#What is removed per sample 
+sample_reads_before <- rowSums(otu_table)  # Reads per sample before filtering
+sample_reads_after <- rowSums(filtered_otu_table)  # Reads per sample after filtering
+reads_removed_per_sample <- sample_reads_before - sample_reads_after
+cat("Reads removed per sample:\n")
+print(reads_removed_per_sample)
+
+#Show only samples which had blank sequences removed 
+# Get samples where reads were removed
+samples_with_removed_reads <- names(reads_removed_per_sample[reads_removed_per_sample > 0])
+
+# Display the samples
+cat("Samples with reads removed:\n")
+print(samples_with_removed_reads)
+
+removed_reads_per_sample <- reads_removed_per_sample[reads_removed_per_sample > 0]
+
+# Print the sample names and the corresponding removed reads
+cat("Reads removed per sample:\n")
+print(removed_reads_per_sample) # expected blanks to have alot of reads removed - but CCS5 is very high removal of contaminents 
+
+####What are these samples now left with 
+# Get the samples where reads were removed (from previous step)
+samples_with_removed_reads <- names(reads_removed_per_sample[reads_removed_per_sample > 0])
+
+# Get the number of reads left in those samples after removal
+remaining_reads_per_sample <- rowSums(filtered_otu_table[samples_with_removed_reads, ])
+
+# Display the number of reads left for each of those samples
+cat("Remaining reads in samples where reads were removed:\n")
+print(remaining_reads_per_sample) # blanks are at 0 which was expected 
+
+```
+#Saving phyloseq object 
+```{r}
+#Save final blank filtered phyloseq object to computer
+
+# Define the path where you want to save the file
+save_path <- "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/Objects for R/filtered_phylo.rds"
+
+saveRDS(filtered_phylo, file = save_path)
+
+```
+
+#Checking sequencing depth 
+```{r}
+# Calculate sequencing depth for all samples
+sequencing_depth <- rowSums(otu_table)
+
+# Display sequencing depth for each sample
+cat("Sequencing depth for each sample:\n")
+print(sequencing_depth)
+
+```
+
+
+
+
+
+
