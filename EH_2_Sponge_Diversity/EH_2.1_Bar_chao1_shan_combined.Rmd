@@ -4,10 +4,10 @@ output: html_document
 date: "2025-06-12"
 ---
 ```{r}
-setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Script /EH_2_Sponge_Diversity ")
 getwd()
 source("EH_1.0_Chao1_GLM.R")
-source("EH_1.1_Shannon_GLM.R")
+source("EH_1.1_Shannon_plot_GLM.R")
 source("EH_2.0_All_Phylum_Bar_plot.R")
 ```
 
@@ -41,7 +41,7 @@ violin_chao_noleg <- violin_chao +
     axis.title.x = element_blank())+
   labs(tag = "b)")
 
-violin_shannon_noleg <- violin_shannon + 
+violin_shannon_noleg <- violin_shannon1 + 
   theme(
     legend.position = "none",
     axis.text.x = element_text(angle = 0,hjust = 0.5, vjust = 0.5),

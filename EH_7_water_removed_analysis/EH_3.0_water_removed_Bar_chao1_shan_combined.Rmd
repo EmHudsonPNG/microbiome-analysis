@@ -5,7 +5,7 @@ date: "2025-12-10"
 ---
 
 ```{r}
-setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Script /EH_7_water_removed_analysis ")
 getwd()
 list.files()
 source("EH_1.0_Chao1 water remvoed .R")
@@ -27,6 +27,7 @@ get_legend <- function(plot) {
   legend <- g$grobs[[leg]]
   return(legend)
 }
+
 
 legend1 <- get_legend(all_phylum_bar_plot)  # e.g. main plot legend
 

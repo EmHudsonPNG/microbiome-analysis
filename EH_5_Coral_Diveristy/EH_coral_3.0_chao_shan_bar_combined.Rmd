@@ -5,7 +5,7 @@ date: "2026-04-06"
 ---
 
 ```{r}
-setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Script /EH_5_Coral_Diveristy ")
 getwd()
 source("EH_coral_1.0_Chao1_GLM.R")
 source("EH_coral_1.1_Shannon_GLM.R")

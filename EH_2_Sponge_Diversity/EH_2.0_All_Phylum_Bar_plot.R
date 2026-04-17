@@ -68,7 +68,7 @@ all_phylum_bar_plot <- ggplot(phy_df, aes(x = Sponge, y = Abundance, fill = Phyl
         axis.line = element_blank(),
         legend.position = "right",
         legend.title = element_text( size = 14),
-        legend.text = element_text(face = "italic"),
+        legend.text = element_text(face = "plain"),
         strip.background = ,
         strip.text = element_text(size = 14),
        ) +

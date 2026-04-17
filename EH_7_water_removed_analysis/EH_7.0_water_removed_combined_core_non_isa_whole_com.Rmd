@@ -5,7 +5,7 @@ date: "2025-12-10"
 ---
 
 ```{r}
-setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Script /EH_7_water_removed_analysis ")
 getwd()
 list.files()
 source("EH_5.0_noncore water removed .R")

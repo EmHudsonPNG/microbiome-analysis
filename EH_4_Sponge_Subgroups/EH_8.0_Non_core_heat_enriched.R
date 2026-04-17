@@ -370,7 +370,7 @@ Sponge_heatmap_phylum_non_Core <- ggplot(ISA_heatmap_data_phylum, aes(x = Site, 
   ) +
   labs(x = "Site", y = "Phylum") +
   theme_classic() +
-  theme(axis.text.y = element_text(size = 10, face = "italic"),
+  theme(axis.text.y = element_text(size = 10),
         axis.text.x = element_text(size = 14),  # makes x-axis text bigger
         axis.title.y = element_text(size = 16),
         axis.title.x = element_text(size = 16), 

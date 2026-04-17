@@ -5,7 +5,7 @@ date: "2025-06-17"
 ---
 
 ```{r}
-setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Script /EH_4_Sponge_Subgroups")
 getwd()
 source("EH_7.0_Core_heat_enriched.R")
 source("EH_8.0_Non_core_heat_enriched.R")
@@ -18,7 +18,7 @@ source("EH_9.0_ISA_heat_enriched.R")
 #Core plots 
 Sponge_heatmap_phylum_Core_edit <- Sponge_heatmap_phylum_Core +
   theme(legend.position = "none",
-        axis.text.y = element_text(face = "italic"),
+        axis.text.y = element_text(size = 12, face = "plain"),
         axis.title.y = element_text(color = "white"),
         axis.title.x = element_blank(),
         axis.text.x = element_blank(), 
@@ -48,7 +48,7 @@ Non_Edge_Log2Fold_phylum_Core_edit <- Non_Edge_Log2Fold_phylum_Core +
 #Non core plots 
 Sponge_heatmap_phylum_non_Core_edit <- Sponge_heatmap_phylum_non_Core+
   theme(legend.position = "none",
-        axis.text.y = element_text(face = "italic"),
+        axis.text.y = element_text(size = 12, face = "plain"),
         axis.title.x = element_blank(),
         axis.text.x = element_blank(),
         strip.text = element_blank(),
@@ -78,7 +78,7 @@ Non_Edge_Log2Fold_phylum_non_Core_edit <- Non_Edge_Log2Fold_phylum_non_Core+
 #ISA plots 
 Sponge_heatmap_phylum_ISA_edit <- Sponge_heatmap_phylum_ISA+
   theme(legend.position = "bottom",
-        axis.text.y = element_text(face = "italic"),
+        axis.text.y = element_text(size = 12, face = "plain"),
         axis.title.y = element_text(color = "white"),
         axis.title.x = element_text(color = "white"),
         axis.text.x = element_blank(),
@@ -107,8 +107,7 @@ Non_Edge_Log2Fold_phylum_ISA_edit <- Non_Edge_Log2Fold_phylum_ISA+
         axis.text.x = element_text(size = 12), 
         axis.title.x = element_text(size = 14, color = "white"),
         plot.margin = margin(t = 5, r = 5, b = 5, l = 25))
-
-
+library(ggpubr)
 combined_plot <- ggarrange(
   Sponge_heatmap_phylum_Core_edit,
   Vent_Non_Log2Fold_phylum_Core_edit,
@@ -227,8 +226,8 @@ combined_plot2
 ggsave(
   filename = "/Users/gj21257/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Figures/23_03_25_enriched_plot.png",
   plot = combined_plot2,
-  width = 12,       # set width in inches
-  height = 7,       # set height in inches
+  width = 18,       # set width in inches
+  height = 9,       # set height in inches
   dpi = 300         # resolution
 )
 ```

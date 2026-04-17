@@ -4,7 +4,7 @@ output: html_document
 date: "2025-06-13"
 ---
 ```{r}
-setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/R script editted ")
+setwd("~/Documents/MScR/Kimbe Data/Narage Organisms 16s- Em/03_25_Final R Script /EH_4_Sponge_Subgroups")
 getwd()
 source("EH_3.0_Core_phylum_bar_plot.R")
 source("EH_3.1_Core_NMDS.R")
